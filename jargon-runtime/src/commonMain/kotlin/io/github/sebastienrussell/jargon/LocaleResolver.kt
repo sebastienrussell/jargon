@@ -10,13 +10,13 @@ public class LocaleResolver(
     public val supportedLocales: Set<LocaleTag>,
 ) {
     /**
-     * The Locale from which every Key is resolved: the forced Locale if any; otherwise the first system
+     * The Locale from which every Key is resolved: the Forced locale if any; otherwise the first system
      * preference matching a Supported locale, exactly then by its language alone; otherwise the Default locale.
      *
-     * Computed on every call, so that it follows system language changes without any listener.
+     * Computed on every call, so that it follows changes of the system Locale preferences without any listener.
      */
     public fun effectiveLocale(): LocaleTag =
-        JargonLocale.current
+        JargonLocale.forced
             ?: SystemLocales.preferred().firstNotNullOfOrNull(::supportedMatch)
             ?: defaultLocale
 

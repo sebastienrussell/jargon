@@ -21,7 +21,7 @@ class EffectiveLocaleTest {
 
     @AfterTest
     fun reset() {
-        JargonLocale.current = null
+        JargonLocale.forced = null
         SystemLocales.preferredTags = SystemLocales.platformPreferredTags
     }
 
@@ -98,36 +98,36 @@ class EffectiveLocaleTest {
     }
 
     @Test
-    fun `a forced Locale overrides the system preferences and removing it restores them`() {
+    fun `a Forced locale overrides the system preferences and removing it restores them`() {
         systemPrefers("en")
 
-        JargonLocale.current = fr
+        JargonLocale.forced = fr
         assertEquals("Bonjour", greeting.translate())
 
-        JargonLocale.current = null
+        JargonLocale.forced = null
         assertEquals("Hello", greeting.translate())
     }
 
     @Test
     fun `a forced region follows the Fallback chain`() {
         systemPrefers("en")
-        JargonLocale.current = frCA
+        JargonLocale.forced = frCA
 
         assertEquals("Bonjour", greeting.translate())
         assertEquals("Goodbye", farewell.translate())
     }
 
     @Test
-    fun `a forced Locale that is not supported falls back to the Default locale`() {
+    fun `a Forced locale that is not supported falls back to the Default locale`() {
         systemPrefers("fr")
-        JargonLocale.current = LocaleTag.parse("de")
+        JargonLocale.forced = LocaleTag.parse("de")
 
         assertEquals("Hello", greeting.translate())
     }
 
     @Test
-    fun `an explicit Locale overrides the forced Locale`() {
-        JargonLocale.current = fr
+    fun `an explicit Locale overrides the Forced locale`() {
+        JargonLocale.forced = fr
 
         assertEquals("Hello", greeting.translate(locale = en))
     }

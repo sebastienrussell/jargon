@@ -47,11 +47,11 @@ class GroupTest {
             }
 
             @Test fun groupsShareTheEffectiveLocale() {
-                JargonLocale.current = fr
+                JargonLocale.forced = fr
                 try {
                     assertEquals("Compte", Jargon.settings.account.title)
                 } finally {
-                    JargonLocale.current = null
+                    JargonLocale.forced = null
                 }
             }
             """,

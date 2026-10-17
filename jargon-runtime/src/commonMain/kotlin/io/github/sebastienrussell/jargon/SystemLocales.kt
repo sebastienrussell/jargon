@@ -6,7 +6,7 @@ import kotlin.concurrent.Volatile
 internal object SystemLocales {
     val platformPreferredTags: () -> List<String> = ::platformPreferredLocaleTags
 
-    /** Replaced in tests. Read on every access, so that system language changes apply immediately. */
+    /** Replaced in tests. Read on every access, so that changes of the system Locale preferences apply immediately. */
     @Volatile
     var preferredTags: () -> List<String> = platformPreferredTags
 

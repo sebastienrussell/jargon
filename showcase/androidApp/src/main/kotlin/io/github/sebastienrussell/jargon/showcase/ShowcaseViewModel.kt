@@ -31,13 +31,13 @@ class ShowcaseViewModel(private val savedStateHandle: SavedStateHandle) : ViewMo
 
     init {
         // JargonLocale lives in memory only: restore it after process death.
-        JargonLocale.current = _state.value.forcedLocale
+        JargonLocale.forced = _state.value.forcedLocale
     }
 
     fun onAction(action: ShowcaseAction) {
         when (action) {
             is ShowcaseAction.OnLocaleSelect -> {
-                JargonLocale.current = action.locale
+                JargonLocale.forced = action.locale
                 savedStateHandle[FORCED_LOCALE] = action.locale?.value
                 _state.update { it.copy(forcedLocale = action.locale) }
             }

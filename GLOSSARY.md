@@ -37,8 +37,12 @@ La Supported locale utilisée en dernier recours ; chaque Key a obligatoirement 
 _Avoid_: base language, fallback language
 
 **Effective locale**:
-La Locale à partir de laquelle toutes les Keys sont résolues : la Locale forcée si elle existe, sinon la première Locale préférée de l'utilisateur qui correspond à une Supported locale, sinon la Default locale.
+La Locale à partir de laquelle toutes les Keys sont résolues : la Forced locale si elle existe, sinon la première Locale préférée de l'utilisateur qui correspond à une Supported locale, sinon la Default locale. Les préférences sont prises dans l'ordre, et chacune correspond d'abord exactement, puis par sa langue seule, avant de passer à la suivante.
 _Avoid_: current language, active locale, app locale
+
+**Forced locale**:
+La Locale choisie par l'app, par exemple depuis un sélecteur de langue, qui remplace les préférences de l'utilisateur pour déterminer l'Effective locale.
+_Avoid_: current locale, override locale, selected language
 
 **Fallback chain**:
 L'ordre dans lequel les Locales sont essayées, à partir de l'Effective locale, pour trouver la Translation d'une Key : région, puis langue seule, puis Default locale (`fr-CA` → `fr` → Default locale).

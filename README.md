@@ -184,7 +184,7 @@ La tâche est incrémentale : elle ne se relance que si le Translation file ou u
 
 Sans Locale explicite, chaque Accessor résout depuis l'**Effective locale**, recalculée à chaque accès :
 
-1. la Locale forcée par `JargonLocale.current`, si elle existe ;
+1. la **Forced locale** `JargonLocale.forced`, si elle existe ;
 2. sinon, la première Locale des préférences système qui correspond à une Supported locale, d'abord exactement, puis par sa langue seule ;
 3. sinon, la Default locale.
 
@@ -196,14 +196,14 @@ Les préférences système viennent de la `LocaleList` par défaut sur Android, 
 
 Pour chaque Key, à partir de l'Effective locale ou de la Locale explicite, le **Fallback chain** essaie la région, puis la langue seule, puis la Default locale : `fr-CA` → `fr` → Default locale. Une Locale qui n'est pas prise en charge (`de`) aboutit donc à la Default locale, sans jamais lever d'exception.
 
-### Locale forcée
+### Forced locale
 
 ```kotlin
-JargonLocale.current = Jargon.Locales.FR  // toute l'app passe en français
-JargonLocale.current = null               // retour aux préférences système
+JargonLocale.forced = Jargon.Locales.FR  // toute l'app passe en français
+JargonLocale.forced = null               // retour aux préférences système
 ```
 
-`JargonLocale.current` est global et n'est pas observable : dans une UI réactive, relisez les Accessors après l'avoir changé (par exemple en le stockant aussi dans l'état de l'écran).
+`JargonLocale.forced` est global et n'est pas observable : dans une UI réactive, relisez les Accessors après l'avoir changé (par exemple en le stockant aussi dans l'état de l'écran).
 
 ### Locale explicite
 

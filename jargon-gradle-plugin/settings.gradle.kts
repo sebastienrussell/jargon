@@ -18,3 +18,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "jargon-gradle-plugin"
+
+includeBuild("../jargon-runtime")

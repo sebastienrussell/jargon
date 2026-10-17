@@ -2,8 +2,41 @@ package io.github.sebastienrussell.jargon.gradle
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import java.util.Properties
 
 public class JargonPlugin : Plugin<Project> {
     override fun apply(project: Project) {
+        val extension = project.extensions.create("jargon", JargonExtension::class.java)
+        extension.translationFile.convention(project.layout.projectDirectory.file(DEFAULT_TRANSLATION_FILE))
+
+        val generate = project.tasks.register("generateJargon", GenerateJargonTask::class.java) {
+            group = "jargon"
+            description = "Generates the Jargon Accessors from the Translation file."
+            translationFile.set(extension.translationFile)
+            packageName.set(extension.packageName)
+            defaultLocale.set(extension.defaultLocale)
+            outputDirectory.set(project.layout.buildDirectory.dir("generated/jargon/commonMain/kotlin"))
+        }
+
+        project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
+            val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)
+            kotlin.sourceSets.named("commonMain") {
+                this.kotlin.srcDir(generate.flatMap { it.outputDirectory })
+                dependencies {
+                    api("io.github.sebastienrussell:jargon-runtime:$pluginVersion")
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val DEFAULT_TRANSLATION_FILE = "src/commonMain/translations.json"
+
+        val pluginVersion: String by lazy {
+            Properties().apply {
+                JargonPlugin::class.java.getResourceAsStream("/jargon-plugin.properties")!!.use { load(it) }
+            }.getProperty("version")
+        }
     }
 }

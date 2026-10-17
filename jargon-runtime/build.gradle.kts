@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.multiplatform.library)
+    `maven-publish`
 }
 
 group = "io.github.sebastienrussell"
@@ -26,6 +27,16 @@ kotlin {
     sourceSets {
         commonTest.dependencies {
             implementation(kotlin("test"))
+        }
+    }
+}
+
+publishing {
+    repositories {
+        // Read by the plugin's TestKit fixtures.
+        maven {
+            name = "fixture"
+            url = uri(layout.buildDirectory.dir("fixture-repository"))
         }
     }
 }

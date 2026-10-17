@@ -1,7 +1,7 @@
 package io.github.sebastienrussell.jargon.gradle
 
 /**
- * Generates the Kotlin source of the root object and its Accessors.
+ * Generates the Kotlin source of the root object, its Groups as nested objects, and its Accessors.
  *
  * Generated private members start with `_`, which a Key can never contain (ADR-0003), so they
  * cannot collide with an Accessor. `Locales` is in PascalCase, which a Key can never be either.
@@ -11,6 +11,12 @@ internal class AccessorGenerator(
     private val objectName: String,
     private val defaultLocale: String,
 ) {
+    /** A Group, or the root object: its own Keys, then its nested Groups, in file order. */
+    private class Group(val name: String) {
+        val keys = mutableListOf<Pair<String, TranslationFile.KeyEntry>>()
+        val groups = linkedMapOf<String, Group>()
+    }
+
     fun generate(file: TranslationFile): String = buildString {
         val supportedLocales = file.keys.flatMap { it.translations.keys }.toSortedSet()
 
@@ -33,37 +39,58 @@ internal class AccessorGenerator(
         appendLine("        defaultLocale = ${localeReference(defaultLocale)},")
         appendLine("        supportedLocales = setOf(${supportedLocales.joinToString { localeReference(it) }}),")
         appendLine("    )")
-        for (entry in file.keys) {
-            val key = entry.key
-            appendLine()
-            appendLine("    private val _$key: KeyTranslations = KeyTranslations(")
-            appendLine("        _resolver,")
-            appendLine("        mapOf(")
-            for ((locale, translation) in entry.translations) {
-                appendLine("            ${localeReference(locale)} to ${literal(translation)},")
-            }
-            appendLine("        ),")
-            appendLine("    )")
-            appendLine()
-            // Parameters follow the order of first appearance in the Default locale Translation.
-            val placeholders = Placeholders.of(entry.translations.getValue(defaultLocale)).names
-            if (placeholders.isEmpty()) {
-                appendLine("    public val $key: String get() = _$key.translate()")
-                appendLine()
-                appendLine("    public fun $key(locale: LocaleTag): String = _$key.translate(locale)")
-            } else {
-                val parameters = placeholders.joinToString { "$it: String" }
-                val values = placeholders.joinToString { "${literal(it)} to $it" }
-                appendLine("    public fun $key($parameters, locale: LocaleTag? = null): String =")
-                appendLine("        _$key.translate(locale, $values)")
-            }
-        }
+        appendGroupContent(groupTree(file), indent = "    ")
         appendLine("}")
+    }
+
+    private fun groupTree(file: TranslationFile): Group {
+        val root = Group(objectName)
+        for (entry in file.keys) {
+            val segments = entry.key.split('.')
+            val group = segments.dropLast(1).fold(root) { parent, name -> parent.groups.getOrPut(name) { Group(name) } }
+            group.keys += segments.last() to entry
+        }
+        return root
+    }
+
+    private fun StringBuilder.appendGroupContent(group: Group, indent: String) {
+        for ((name, entry) in group.keys) appendAccessor(name, entry, indent)
+        for (nested in group.groups.values) {
+            appendLine()
+            appendLine("${indent}public object ${nested.name} {")
+            appendGroupContent(nested, "$indent    ")
+            appendLine("$indent}")
+        }
+    }
+
+    private fun StringBuilder.appendAccessor(name: String, entry: TranslationFile.KeyEntry, indent: String) {
+        appendLine()
+        appendLine("${indent}private val _$name: KeyTranslations = KeyTranslations(")
+        appendLine("$indent    $objectName._resolver,")
+        appendLine("$indent    mapOf(")
+        for ((locale, translation) in entry.translations) {
+            appendLine("$indent        ${localeReference(locale)} to ${literal(translation)},")
+        }
+        appendLine("$indent    ),")
+        appendLine("$indent)")
+        appendLine()
+        // Parameters follow the order of first appearance in the Default locale Translation.
+        val placeholders = Placeholders.of(entry.translations.getValue(defaultLocale)).names
+        if (placeholders.isEmpty()) {
+            appendLine("${indent}public val $name: String get() = _$name.translate()")
+            appendLine()
+            appendLine("${indent}public fun $name(locale: LocaleTag): String = _$name.translate(locale)")
+        } else {
+            val parameters = placeholders.joinToString { "$it: String" }
+            val values = placeholders.joinToString { "${literal(it)} to $it" }
+            appendLine("${indent}public fun $name($parameters, locale: LocaleTag? = null): String =")
+            appendLine("$indent    _$name.translate(locale, $values)")
+        }
     }
 
     private fun localeConstant(tag: String) = tag.uppercase().replace('-', '_')
 
-    private fun localeReference(tag: String) = "Locales.${localeConstant(tag)}"
+    private fun localeReference(tag: String) = "$objectName.Locales.${localeConstant(tag)}"
 
     /** A Kotlin string literal for [value], with every character that has a meaning in Kotlin escaped. */
     private fun literal(value: String): String = buildString {

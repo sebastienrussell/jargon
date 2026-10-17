@@ -5,14 +5,52 @@ internal class TranslationFile(val keys: List<KeyEntry>) {
 
     class KeyEntry(val key: String, val translations: Map<String, String>)
 
+    /** The Keys that have the expected shape, and the problems found in the others. */
+    class Reading(val file: TranslationFile, val problems: List<Problem>)
+
     companion object {
-        fun parse(json: String): TranslationFile {
-            val root = Json.parse(json) as Json.Object
-            return TranslationFile(
-                root.members.map { (key, value) ->
-                    KeyEntry(key, (value as Json.Object).members.mapValues { (it.value as Json.Text).value })
-                },
-            )
+        private const val SHAPE = "a JSON object mapping each Key to an object mapping each Locale to its Translation"
+
+        fun read(json: String): Reading {
+            val root = try {
+                Json.parse(json)
+            } catch (exception: Json.SyntaxException) {
+                return failure("the Translation file is not valid JSON: ${exception.message}")
+            }
+            if (root !is Json.Object) {
+                return failure("the Translation file must be $SHAPE, but its root is ${root.describe()}")
+            }
+
+            val problems = mutableListOf<Problem>()
+            val keys = root.members.mapNotNull { (key, value) ->
+                if (value !is Json.Object) {
+                    problems += error("Key '$key': expected an object mapping each Locale to its Translation, found ${value.describe()}")
+                    return@mapNotNull null
+                }
+                val translations = value.members.mapNotNull { (locale, translation) ->
+                    if (translation is Json.Text) {
+                        locale to translation.value
+                    } else {
+                        problems += error("Key '$key', Locale '$locale': expected the Translation as a string, found ${translation.describe()}")
+                        null
+                    }
+                }
+                KeyEntry(key, translations.toMap())
+            }
+            return Reading(TranslationFile(keys), problems)
+        }
+
+        private fun failure(message: String) = Reading(TranslationFile(emptyList()), listOf(error(message)))
+
+        private fun error(message: String) = Problem(Problem.Severity.ERROR, message)
+
+        private fun Json.describe(): String = when (this) {
+            is Json.Object -> "an object"
+            is Json.Array -> "an array"
+            is Json.Text -> "a string"
+            is Json.Number -> "a number"
+            is Json.Bool -> "a boolean"
+            Json.Null -> "null"
         }
     }
 }

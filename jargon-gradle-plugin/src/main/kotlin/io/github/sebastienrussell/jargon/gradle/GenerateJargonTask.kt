@@ -34,8 +34,9 @@ public abstract class GenerateJargonTask : DefaultTask() {
     @TaskAction
     public fun generate() {
         val file = translationFile.get().asFile
-        val translations = TranslationFile.parse(file.readText())
-        report(file, TranslationFileValidator(defaultLocale.get()).validate(translations))
+        val reading = TranslationFile.read(file.readText())
+        val translations = reading.file
+        report(file, reading.problems + TranslationFileValidator(defaultLocale.get()).validate(translations))
 
         val source = AccessorGenerator(
             packageName = packageName.get(),

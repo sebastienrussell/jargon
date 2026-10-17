@@ -8,7 +8,24 @@ internal class Problem(val severity: Severity, val message: String) {
 /** Checks a Translation file before any code is generated, reporting every problem at once. */
 internal class TranslationFileValidator(private val defaultLocale: String) {
 
-    fun validate(file: TranslationFile): List<Problem> = file.keys.flatMap(::validateKey)
+    fun validate(file: TranslationFile): List<Problem> = file.keys.flatMap(::validateKey) + validateGroups(file)
+
+    /** A name cannot be both a Key and a Group: `onboarding` and `onboarding.title`. */
+    private fun validateGroups(file: TranslationFile): List<Problem> {
+        val keys = file.keys.map { it.key }.toSet()
+        return file.keys.flatMap { entry ->
+            val segments = entry.key.split('.')
+            (1 until segments.size)
+                .map { segments.take(it).joinToString(".") }
+                .filter { it in keys }
+                .map { group ->
+                    error(
+                        "Key '$group' and Key '${entry.key}': '$group' cannot be both a Key and a Group; " +
+                            "rename one of them",
+                    )
+                }
+        }
+    }
 
     private fun validateKey(entry: TranslationFile.KeyEntry): List<Problem> {
         val problems = mutableListOf<Problem>()

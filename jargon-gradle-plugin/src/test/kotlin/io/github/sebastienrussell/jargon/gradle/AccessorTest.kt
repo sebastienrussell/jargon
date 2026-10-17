@@ -23,6 +23,7 @@ class AccessorTest {
         fixture.fixtureTest(
             """
             @Test fun welcomeText() {
+                java.util.Locale.setDefault(java.util.Locale.JAPANESE) // Not supported: the Default locale applies.
                 assertEquals("Welcome to my app", Jargon.welcomeText)
             }
             """,

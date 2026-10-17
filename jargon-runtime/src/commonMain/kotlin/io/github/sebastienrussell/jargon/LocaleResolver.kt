@@ -9,6 +9,21 @@ public class LocaleResolver(
     public val defaultLocale: LocaleTag,
     public val supportedLocales: Set<LocaleTag>,
 ) {
+    /**
+     * The Locale from which every Key is resolved: the forced Locale if any; otherwise the first system
+     * preference matching a Supported locale, exactly then by its language alone; otherwise the Default locale.
+     *
+     * Computed on every call, so that it follows system language changes without any listener.
+     */
+    public fun effectiveLocale(): LocaleTag =
+        JargonLocale.current
+            ?: SystemLocales.preferred().firstNotNullOfOrNull(::supportedMatch)
+            ?: defaultLocale
+
+    private fun supportedMatch(preferred: LocaleTag): LocaleTag? =
+        preferred.takeIf { it in supportedLocales }
+            ?: LocaleTag.parse(preferred.language).takeIf { it in supportedLocales }
+
     /** The Locales to try, in order, to find a Translation for [locale]: region, language alone, Default locale. */
     internal fun fallbackChain(locale: LocaleTag): List<LocaleTag> = buildList {
         add(locale)

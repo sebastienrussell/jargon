@@ -50,5 +50,6 @@ tasks.test {
     dependsOn(runtimeBuild.task(":publishKotlinMultiplatformPublicationToFixtureRepository"))
     dependsOn(runtimeBuild.task(":publishJvmPublicationToFixtureRepository"))
     systemProperty("jargon.runtimeRepository", runtimeRepository.absolutePath)
+    inputs.dir(runtimeRepository).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("runtimeRepository")
     maxHeapSize = "1g"
 }

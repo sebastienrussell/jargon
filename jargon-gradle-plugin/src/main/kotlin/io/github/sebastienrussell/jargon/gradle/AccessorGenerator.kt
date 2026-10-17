@@ -4,7 +4,7 @@ package io.github.sebastienrussell.jargon.gradle
  * Generates the Kotlin source of the root object and its Accessors.
  *
  * Generated private members start with `_`, which a Key can never contain (ADR-0003), so they
- * cannot collide with an Accessor.
+ * cannot collide with an Accessor. `Locales` is in PascalCase, which a Key can never be either.
  */
 internal class AccessorGenerator(
     private val packageName: String,
@@ -22,27 +22,39 @@ internal class AccessorGenerator(
         appendLine("import io.github.sebastienrussell.jargon.LocaleTag")
         appendLine()
         appendLine("public object $objectName {")
+        appendLine("    /** The Supported locales of the Translation file. */")
+        appendLine("    public object Locales {")
+        for (locale in supportedLocales) {
+            appendLine("        public val ${localeConstant(locale)}: LocaleTag = LocaleTag.parse(${literal(locale)})")
+        }
+        appendLine("    }")
+        appendLine()
         appendLine("    private val _resolver: LocaleResolver = LocaleResolver(")
-        appendLine("        defaultLocale = ${localeTag(defaultLocale)},")
-        appendLine("        supportedLocales = setOf(${supportedLocales.joinToString { localeTag(it) }}),")
+        appendLine("        defaultLocale = ${localeReference(defaultLocale)},")
+        appendLine("        supportedLocales = setOf(${supportedLocales.joinToString { localeReference(it) }}),")
         appendLine("    )")
         for (entry in file.keys) {
+            val key = entry.key
             appendLine()
-            appendLine("    private val _${entry.key}: KeyTranslations = KeyTranslations(")
+            appendLine("    private val _$key: KeyTranslations = KeyTranslations(")
             appendLine("        _resolver,")
             appendLine("        mapOf(")
             for ((locale, translation) in entry.translations) {
-                appendLine("            ${localeTag(locale)} to ${literal(translation)},")
+                appendLine("            ${localeReference(locale)} to ${literal(translation)},")
             }
             appendLine("        ),")
             appendLine("    )")
             appendLine()
-            appendLine("    public val ${entry.key}: String get() = _${entry.key}.translate()")
+            appendLine("    public val $key: String get() = _$key.translate()")
+            appendLine()
+            appendLine("    public fun $key(locale: LocaleTag): String = _$key.translate(locale)")
         }
         appendLine("}")
     }
 
-    private fun localeTag(tag: String) = "LocaleTag.parse(${literal(tag)})"
+    private fun localeConstant(tag: String) = tag.uppercase().replace('-', '_')
+
+    private fun localeReference(tag: String) = "Locales.${localeConstant(tag)}"
 
     /** A Kotlin string literal for [value], with every character that has a meaning in Kotlin escaped. */
     private fun literal(value: String): String = buildString {

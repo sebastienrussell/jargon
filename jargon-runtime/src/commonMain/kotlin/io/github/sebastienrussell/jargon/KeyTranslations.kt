@@ -9,6 +9,12 @@ public class KeyTranslations(
     private val resolver: LocaleResolver,
     private val translations: Map<LocaleTag, String>,
 ) {
-    /** Returns the Translation of this Key. */
-    public fun translate(): String = translations.getValue(resolver.defaultLocale)
+    /**
+     * Returns the Translation of this Key for [locale], or for the Default locale when [locale] is `null`,
+     * following the Fallback chain.
+     */
+    public fun translate(locale: LocaleTag? = null): String {
+        val start = locale ?: resolver.defaultLocale
+        return resolver.fallbackChain(start).firstNotNullOf { translations[it] }
+    }
 }

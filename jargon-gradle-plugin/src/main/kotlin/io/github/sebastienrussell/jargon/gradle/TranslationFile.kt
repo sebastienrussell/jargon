@@ -5,6 +5,11 @@ internal class TranslationFile(val keys: List<KeyEntry>) {
 
     class KeyEntry(val key: String, val translations: Map<String, String>)
 
+    /** This file with every Locale tag in canonical form (`fr-CA` for `fr-ca`), once validated. */
+    fun withCanonicalLocales(): TranslationFile = TranslationFile(
+        keys.map { entry -> KeyEntry(entry.key, entry.translations.mapKeys { (tag, _) -> LocaleTags.normalize(tag)!! }) },
+    )
+
     /** The Keys that have the expected shape, and the problems found in the others. */
     class Reading(val file: TranslationFile, val problems: List<Problem>)
 

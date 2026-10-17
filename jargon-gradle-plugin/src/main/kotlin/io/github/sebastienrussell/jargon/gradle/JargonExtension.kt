@@ -13,4 +13,10 @@ public abstract class JargonExtension {
 
     /** Translation file. Defaults to `src/commonMain/translations.json`. */
     public abstract val translationFile: RegularFileProperty
+
+    /**
+     * Whether a missing Translation for a Supported locale other than the Default locale fails the build,
+     * rather than being a warning. Defaults to `false`.
+     */
+    public abstract val strict: Property<Boolean>
 }

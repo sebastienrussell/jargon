@@ -7,26 +7,34 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import java.io.File
 
-/** Reads the Translation file and generates the Accessors, with the Translations embedded (ADR-0002). */
+/** Validates the Translation file and generates the Accessors, with the Translations embedded (ADR-0002). */
 @CacheableTask
 public abstract class GenerateJargonTask : DefaultTask() {
 
-    @get:InputFile
+    // Not @InputFile, so that a missing Translation file gets Jargon's own message rather than Gradle's.
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
     public abstract val translationFile: RegularFileProperty
 
+    // Optional for Gradle, so that a missing option gets a message that says what to add.
     @get:Input
+    @get:Optional
     public abstract val packageName: Property<String>
 
     @get:Input
+    @get:Optional
     public abstract val defaultLocale: Property<String>
+
+    @get:Input
+    public abstract val strict: Property<Boolean>
 
     @get:OutputDirectory
     public abstract val outputDirectory: DirectoryProperty
@@ -34,20 +42,50 @@ public abstract class GenerateJargonTask : DefaultTask() {
     @TaskAction
     public fun generate() {
         val file = translationFile.get().asFile
+        if (!file.isFile) {
+            throw GradleException(
+                "Jargon: Translation file not found at ${file.path}. Create it, or point to it with " +
+                    "jargon { translationFile = file(\"path/to/translations.json\") }",
+            )
+        }
+
+        val packageName = packageName.orNull
+        val defaultLocale = defaultLocale.orNull
+        val canonicalDefaultLocale = defaultLocale?.let(LocaleTags::normalize)
         val reading = TranslationFile.read(file.readText())
-        val translations = reading.file
-        report(file, reading.problems + TranslationFileValidator(defaultLocale.get()).validate(translations))
+        report(
+            file,
+            validateConfiguration(packageName, defaultLocale) + reading.problems +
+                TranslationFileValidator(canonicalDefaultLocale, strict.get()).validate(reading.file),
+        )
 
         val source = AccessorGenerator(
-            packageName = packageName.get(),
+            packageName = packageName!!,
             objectName = "Jargon",
-            defaultLocale = defaultLocale.get(),
-        ).generate(translations)
+            defaultLocale = canonicalDefaultLocale!!,
+        ).generate(reading.file.withCanonicalLocales())
 
         val directory = outputDirectory.get().asFile
         directory.deleteRecursively()
-        directory.resolve(packageName.get().replace('.', '/')).apply { mkdirs() }
+        directory.resolve(packageName.replace('.', '/')).apply { mkdirs() }
             .resolve("Jargon.kt").writeText(source)
+    }
+
+    private fun validateConfiguration(packageName: String?, defaultLocale: String?): List<Problem> = buildList {
+        when {
+            packageName == null -> add(
+                error("'packageName' is not set; add the package of the generated code: jargon { packageName = \"com.example.app\" }"),
+            )
+            !PACKAGE_PATTERN.matches(packageName) || packageName.split('.').any { it in Identifiers.KOTLIN_KEYWORDS } ->
+                add(error("packageName '$packageName' is not a valid Kotlin package name"))
+        }
+        when {
+            defaultLocale == null -> add(
+                error("'defaultLocale' is not set; add the Default locale as a BCP 47 tag: jargon { defaultLocale = \"en\" }"),
+            )
+            LocaleTags.normalize(defaultLocale) == null ->
+                add(error("defaultLocale '$defaultLocale' is not a valid Locale tag; ${LocaleTags.EXPECTED}"))
+        }
     }
 
     /** Logs every warning, then fails with every error at once. */
@@ -62,5 +100,11 @@ public abstract class GenerateJargonTask : DefaultTask() {
                 },
             )
         }
+    }
+
+    private fun error(message: String) = Problem(Problem.Severity.ERROR, message)
+
+    private companion object {
+        val PACKAGE_PATTERN = Regex("[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z_][a-zA-Z0-9_]*)*")
     }
 }

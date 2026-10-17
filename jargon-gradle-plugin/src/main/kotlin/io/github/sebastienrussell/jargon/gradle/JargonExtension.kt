@@ -11,6 +11,12 @@ public abstract class JargonExtension {
     /** Default locale, as a BCP 47 tag (`en`, `fr-CA`). Required. */
     public abstract val defaultLocale: Property<String>
 
+    /** Name of the generated object. Defaults to `Jargon`. */
+    public abstract val objectName: Property<String>
+
+    /** Visibility of the generated code: `public` (the default) or `internal`. */
+    public abstract val visibility: Property<String>
+
     /** Translation file. Defaults to `src/commonMain/translations.json`. */
     public abstract val translationFile: RegularFileProperty
 

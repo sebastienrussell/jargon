@@ -34,6 +34,12 @@ public abstract class GenerateJargonTask : DefaultTask() {
     public abstract val defaultLocale: Property<String>
 
     @get:Input
+    public abstract val objectName: Property<String>
+
+    @get:Input
+    public abstract val visibility: Property<String>
+
+    @get:Input
     public abstract val strict: Property<Boolean>
 
     @get:OutputDirectory
@@ -55,23 +61,29 @@ public abstract class GenerateJargonTask : DefaultTask() {
         val reading = TranslationFile.read(file.readText())
         report(
             file,
-            validateConfiguration(packageName, defaultLocale) + reading.problems +
+            validateConfiguration(packageName, defaultLocale, objectName.get(), visibility.get()) + reading.problems +
                 TranslationFileValidator(canonicalDefaultLocale, strict.get()).validate(reading.file),
         )
 
         val source = AccessorGenerator(
             packageName = packageName!!,
-            objectName = "Jargon",
+            objectName = objectName.get(),
+            visibility = visibility.get(),
             defaultLocale = canonicalDefaultLocale!!,
         ).generate(reading.file.withCanonicalLocales())
 
         val directory = outputDirectory.get().asFile
         directory.deleteRecursively()
         directory.resolve(packageName.replace('.', '/')).apply { mkdirs() }
-            .resolve("Jargon.kt").writeText(source)
+            .resolve("${objectName.get()}.kt").writeText(source)
     }
 
-    private fun validateConfiguration(packageName: String?, defaultLocale: String?): List<Problem> = buildList {
+    private fun validateConfiguration(
+        packageName: String?,
+        defaultLocale: String?,
+        objectName: String,
+        visibility: String,
+    ): List<Problem> = buildList {
         when {
             packageName == null -> add(
                 error("'packageName' is not set; add the package of the generated code: jargon { packageName = \"com.example.app\" }"),
@@ -85,6 +97,13 @@ public abstract class GenerateJargonTask : DefaultTask() {
             )
             LocaleTags.normalize(defaultLocale) == null ->
                 add(error("defaultLocale '$defaultLocale' is not a valid Locale tag; ${LocaleTags.EXPECTED}"))
+        }
+        // PascalCase, so that the object can never collide with a Key, which is in lowerCamelCase.
+        if (!OBJECT_NAME_PATTERN.matches(objectName)) {
+            add(error("objectName '$objectName' is not a valid object name; expected PascalCase, like \"Jargon\" or \"Strings\""))
+        }
+        if (visibility !in VISIBILITIES) {
+            add(error("visibility '$visibility' is not supported; expected 'public' or 'internal'"))
         }
     }
 
@@ -105,6 +124,8 @@ public abstract class GenerateJargonTask : DefaultTask() {
     private fun error(message: String) = Problem(Problem.Severity.ERROR, message)
 
     private companion object {
+        val OBJECT_NAME_PATTERN = Regex("[A-Z][a-zA-Z0-9]*")
+        val VISIBILITIES = setOf("public", "internal")
         val PACKAGE_PATTERN = Regex("[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z_][a-zA-Z0-9_]*)*")
     }
 }

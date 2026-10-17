@@ -9,6 +9,8 @@ public class JargonPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val extension = project.extensions.create("jargon", JargonExtension::class.java)
         extension.translationFile.convention(project.layout.projectDirectory.file(DEFAULT_TRANSLATION_FILE))
+        extension.objectName.convention("Jargon")
+        extension.visibility.convention("public")
         extension.strict.convention(false)
 
         val generate = project.tasks.register("generateJargon", GenerateJargonTask::class.java) {
@@ -17,6 +19,8 @@ public class JargonPlugin : Plugin<Project> {
             translationFile.set(extension.translationFile)
             packageName.set(extension.packageName)
             defaultLocale.set(extension.defaultLocale)
+            objectName.set(extension.objectName)
+            visibility.set(extension.visibility)
             strict.set(extension.strict)
             outputDirectory.set(project.layout.buildDirectory.dir("generated/jargon/commonMain/kotlin"))
         }

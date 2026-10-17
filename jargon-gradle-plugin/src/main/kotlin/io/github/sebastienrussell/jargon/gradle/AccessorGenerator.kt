@@ -9,6 +9,7 @@ package io.github.sebastienrussell.jargon.gradle
 internal class AccessorGenerator(
     private val packageName: String,
     private val objectName: String,
+    private val visibility: String,
     private val defaultLocale: String,
 ) {
     /** A Group, or the root object: its own Keys, then its nested Groups, in file order. */
@@ -27,11 +28,11 @@ internal class AccessorGenerator(
         appendLine("import io.github.sebastienrussell.jargon.LocaleResolver")
         appendLine("import io.github.sebastienrussell.jargon.LocaleTag")
         appendLine()
-        appendLine("public object $objectName {")
+        appendLine("$visibility object $objectName {")
         appendLine("    /** The Supported locales of the Translation file. */")
-        appendLine("    public object Locales {")
+        appendLine("    $visibility object Locales {")
         for (locale in supportedLocales) {
-            appendLine("        public val ${localeConstant(locale)}: LocaleTag = LocaleTag.parse(${literal(locale)})")
+            appendLine("        $visibility val ${localeConstant(locale)}: LocaleTag = LocaleTag.parse(${literal(locale)})")
         }
         appendLine("    }")
         appendLine()
@@ -57,7 +58,7 @@ internal class AccessorGenerator(
         for ((name, entry) in group.keys) appendAccessor(name, entry, indent)
         for (nested in group.groups.values) {
             appendLine()
-            appendLine("${indent}public object ${nested.name} {")
+            appendLine("$indent$visibility object ${nested.name} {")
             appendGroupContent(nested, "$indent    ")
             appendLine("$indent}")
         }
@@ -77,13 +78,13 @@ internal class AccessorGenerator(
         // Parameters follow the order of first appearance in the Default locale Translation.
         val placeholders = Placeholders.of(entry.translations.getValue(defaultLocale)).names
         if (placeholders.isEmpty()) {
-            appendLine("${indent}public val $name: String get() = _$name.translate()")
+            appendLine("$indent$visibility val $name: String get() = _$name.translate()")
             appendLine()
-            appendLine("${indent}public fun $name(locale: LocaleTag): String = _$name.translate(locale)")
+            appendLine("$indent$visibility fun $name(locale: LocaleTag): String = _$name.translate(locale)")
         } else {
             val parameters = placeholders.joinToString { "$it: String" }
             val values = placeholders.joinToString { "${literal(it)} to $it" }
-            appendLine("${indent}public fun $name($parameters, locale: LocaleTag? = null): String =")
+            appendLine("$indent$visibility fun $name($parameters, locale: LocaleTag? = null): String =")
             appendLine("$indent    _$name.translate(locale, $values)")
         }
     }

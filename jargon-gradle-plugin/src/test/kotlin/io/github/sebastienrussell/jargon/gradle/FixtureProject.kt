@@ -38,6 +38,13 @@ class FixtureProject(private val directory: File) {
         )
     }
 
+    /** Adds a `:consumer` module that depends on the fixture, with [source] in its `jvmMain`. */
+    fun consumerModule(source: String) {
+        consumerSource = source
+    }
+
+    private var consumerSource: String? = null
+
     fun file(path: String): File = directory.resolve(path).apply { parentFile.mkdirs() }
 
     fun build(vararg tasks: String): BuildResult = runner(*tasks).build()
@@ -64,8 +71,28 @@ class FixtureProject(private val directory: File) {
                 }
             }
             rootProject.name = "fixture"
+            ${if (consumerSource != null) "include(\":consumer\")" else ""}
             """.trimIndent(),
         )
+        consumerSource?.let { source ->
+            file("consumer/build.gradle.kts").writeText(
+                """
+                plugins {
+                    kotlin("multiplatform")
+                }
+
+                kotlin {
+                    jvm()
+                    sourceSets {
+                        jvmMain.dependencies {
+                            implementation(project(":"))
+                        }
+                    }
+                }
+                """.trimIndent(),
+            )
+            file("consumer/src/jvmMain/kotlin/Consumer.kt").writeText(source)
+        }
         file("gradle.properties").writeText("org.gradle.jvmargs=-Xmx1g -Dfile.encoding=UTF-8\n")
         file("build.gradle.kts").writeText(
             """

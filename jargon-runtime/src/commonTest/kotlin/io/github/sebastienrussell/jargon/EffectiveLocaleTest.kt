@@ -65,7 +65,7 @@ class EffectiveLocaleTest {
     }
 
     @Test
-    fun `system tags with a script, an extension or an underscore still match`() {
+    fun `system tags with a script or an extension or an underscore still match`() {
         systemPrefers("fr-Latn-CA-u-mu-celsius")
         assertEquals(fr, resolver.effectiveLocale())
 
@@ -81,7 +81,7 @@ class EffectiveLocaleTest {
     }
 
     @Test
-    fun `every Key resolves from the same Effective locale, then follows its own Fallback chain`() {
+    fun `every Key resolves from the same Effective locale then follows its own Fallback chain`() {
         systemPrefers("fr-CA")
 
         assertEquals("Bonjour", greeting.translate())
@@ -98,7 +98,7 @@ class EffectiveLocaleTest {
     }
 
     @Test
-    fun `a forced Locale overrides the system preferences, and removing it restores them`() {
+    fun `a forced Locale overrides the system preferences and removing it restores them`() {
         systemPrefers("en")
 
         JargonLocale.current = fr

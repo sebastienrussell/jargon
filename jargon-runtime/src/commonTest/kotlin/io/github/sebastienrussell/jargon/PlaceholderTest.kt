@@ -49,7 +49,7 @@ class PlaceholderTest {
     }
 
     @Test
-    fun `a value is inserted literally, without interpreting its braces`() {
+    fun `a value is inserted literally without interpreting its braces`() {
         val greeting = key(en to "Hello {name}!")
 
         assertEquals("Hello {name}!", greeting.translate(en, "name" to "{name}"))
@@ -58,7 +58,7 @@ class PlaceholderTest {
     }
 
     @Test
-    fun `unicode, emoji and empty values are inserted as is`() {
+    fun `unicode and emoji and empty values are inserted as is`() {
         val greeting = key(en to "Hello {name}!")
 
         assertEquals("Hello Zoë 👋🏽!", greeting.translate(en, "name" to "Zoë 👋🏽"))

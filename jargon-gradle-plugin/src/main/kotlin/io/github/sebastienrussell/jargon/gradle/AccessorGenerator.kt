@@ -45,9 +45,18 @@ internal class AccessorGenerator(
             appendLine("        ),")
             appendLine("    )")
             appendLine()
-            appendLine("    public val $key: String get() = _$key.translate()")
-            appendLine()
-            appendLine("    public fun $key(locale: LocaleTag): String = _$key.translate(locale)")
+            // Parameters follow the order of first appearance in the Default locale Translation.
+            val placeholders = Placeholders.of(entry.translations.getValue(defaultLocale)).names
+            if (placeholders.isEmpty()) {
+                appendLine("    public val $key: String get() = _$key.translate()")
+                appendLine()
+                appendLine("    public fun $key(locale: LocaleTag): String = _$key.translate(locale)")
+            } else {
+                val parameters = placeholders.joinToString { "$it: String" }
+                val values = placeholders.joinToString { "${literal(it)} to $it" }
+                appendLine("    public fun $key($parameters, locale: LocaleTag? = null): String =")
+                appendLine("        _$key.translate(locale, $values)")
+            }
         }
         appendLine("}")
     }

@@ -1,6 +1,7 @@
 package io.github.sebastienrussell.jargon.gradle
 
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
@@ -11,6 +12,7 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import java.io.File
 
 /** Reads the Translation file and generates the Accessors, with the Translations embedded (ADR-0002). */
 @CacheableTask
@@ -31,7 +33,10 @@ public abstract class GenerateJargonTask : DefaultTask() {
 
     @TaskAction
     public fun generate() {
-        val translations = TranslationFile.parse(translationFile.get().asFile.readText())
+        val file = translationFile.get().asFile
+        val translations = TranslationFile.parse(file.readText())
+        report(file, TranslationFileValidator(defaultLocale.get()).validate(translations))
+
         val source = AccessorGenerator(
             packageName = packageName.get(),
             objectName = "Jargon",
@@ -42,5 +47,19 @@ public abstract class GenerateJargonTask : DefaultTask() {
         directory.deleteRecursively()
         directory.resolve(packageName.get().replace('.', '/')).apply { mkdirs() }
             .resolve("Jargon.kt").writeText(source)
+    }
+
+    /** Logs every warning, then fails with every error at once. */
+    private fun report(file: File, problems: List<Problem>) {
+        val (errors, warnings) = problems.partition { it.severity == Problem.Severity.ERROR }
+        warnings.forEach { logger.warn("Jargon warning in ${file.name}: ${it.message}") }
+        if (errors.isNotEmpty()) {
+            throw GradleException(
+                buildString {
+                    append("Jargon found ${errors.size} error(s) in ${file.path}:")
+                    errors.forEach { append("\n  - ").append(it.message) }
+                },
+            )
+        }
     }
 }

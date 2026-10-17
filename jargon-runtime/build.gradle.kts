@@ -32,6 +32,34 @@ kotlin {
 }
 
 publishing {
+    // Coordinates and POM are ready for a public release; v1 publishes to mavenLocal only.
+    publications.withType<MavenPublication>().configureEach {
+        pom {
+            name = "Jargon runtime"
+            description = "Kotlin Multiplatform runtime of Jargon: Locale resolution and Fallback chain for the generated Accessors."
+            url = "https://github.com/sebastienrussell/jargon"
+            licenses {
+                license {
+                    name = "The Apache License, Version 2.0"
+                    url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                    distribution = "repo"
+                }
+            }
+            developers {
+                developer {
+                    id = "sebastienrussell"
+                    name = "sebastienrussell"
+                    url = "https://github.com/sebastienrussell"
+                }
+            }
+            scm {
+                url = "https://github.com/sebastienrussell/jargon"
+                connection = "scm:git:https://github.com/sebastienrussell/jargon.git"
+                developerConnection = "scm:git:ssh://git@github.com/sebastienrussell/jargon.git"
+            }
+        }
+    }
+
     repositories {
         // Read by the plugin's TestKit fixtures.
         maven {

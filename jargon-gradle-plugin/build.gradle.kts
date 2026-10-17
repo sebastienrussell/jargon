@@ -1,5 +1,6 @@
 plugins {
     `kotlin-dsl`
+    `maven-publish`
 }
 
 group = "io.github.sebastienrussell"
@@ -24,6 +25,8 @@ gradlePlugin {
         create("jargon") {
             id = "io.github.sebastienrussell.jargon"
             implementationClass = "io.github.sebastienrussell.jargon.gradle.JargonPlugin"
+            displayName = "Jargon"
+            description = "Generates typed Kotlin Multiplatform Accessors from a single JSON Translation file."
         }
     }
 }
@@ -52,4 +55,34 @@ tasks.test {
     systemProperty("jargon.runtimeRepository", runtimeRepository.absolutePath)
     inputs.dir(runtimeRepository).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("runtimeRepository")
     maxHeapSize = "1g"
+}
+
+publishing {
+    // Coordinates and POM are ready for a public release; v1 publishes to mavenLocal only.
+    publications.withType<MavenPublication>().configureEach {
+        pom {
+            name = "Jargon Gradle plugin"
+            description = "Gradle plugin of Jargon: validates the JSON Translation file and generates typed Kotlin Multiplatform Accessors."
+            url = "https://github.com/sebastienrussell/jargon"
+            licenses {
+                license {
+                    name = "The Apache License, Version 2.0"
+                    url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                    distribution = "repo"
+                }
+            }
+            developers {
+                developer {
+                    id = "sebastienrussell"
+                    name = "sebastienrussell"
+                    url = "https://github.com/sebastienrussell"
+                }
+            }
+            scm {
+                url = "https://github.com/sebastienrussell/jargon"
+                connection = "scm:git:https://github.com/sebastienrussell/jargon.git"
+                developerConnection = "scm:git:ssh://git@github.com/sebastienrussell/jargon.git"
+            }
+        }
+    }
 }

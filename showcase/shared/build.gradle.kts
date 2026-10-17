@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.multiplatform.library)
+    id("io.github.sebastienrussell.jargon")
 }
 
 kotlin {
@@ -14,4 +15,9 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
+}
+
+jargon {
+    packageName = "io.github.sebastienrussell.jargon.showcase"
+    defaultLocale = "en"
 }

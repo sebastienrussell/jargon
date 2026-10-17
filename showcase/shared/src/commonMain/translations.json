@@ -3,5 +3,67 @@
     "en": "Welcome to the Jargon Showcase",
     "fr": "Bienvenue dans le Showcase de Jargon",
     "fr-CA": "Bienvenue dans le Showcase de Jargon"
+  },
+  "sections.simple": {
+    "en": "Simple Accessor",
+    "fr": "Accessor simple",
+    "fr-CA": "Accessor simple"
+  },
+  "sections.placeholder": {
+    "en": "Accessor with a Placeholder",
+    "fr": "Accessor avec Placeholder",
+    "fr-CA": "Accessor avec Placeholder"
+  },
+  "sections.locale": {
+    "en": "Locale",
+    "fr": "Locale",
+    "fr-CA": "Locale"
+  },
+  "sections.fallback": {
+    "en": "Fallback chain",
+    "fr": "Fallback chain",
+    "fr-CA": "Fallback chain"
+  },
+  "sections.group": {
+    "en": "Grouped Accessor",
+    "fr": "Accessor groupé",
+    "fr-CA": "Accessor groupé"
+  },
+  "greeting": {
+    "en": "Hello {name}!",
+    "fr": "Bonjour {name} !",
+    "fr-CA": "Allô {name} !"
+  },
+  "nameField.label": {
+    "en": "Your name",
+    "fr": "Votre nom",
+    "fr-CA": "Votre nom"
+  },
+  "localePicker.system": {
+    "en": "System",
+    "fr": "Système",
+    "fr-CA": "Système"
+  },
+  "fallback.regionCaption": {
+    "en": "This Key has no fr-CA Translation: in fr-CA, it falls back to fr.",
+    "fr": "Cette Key n'a pas de Translation fr-CA : en fr-CA, elle retombe sur fr.",
+    "fr-CA": "Cette Key n'a pas de Translation fr-CA : en fr-CA, elle retombe sur fr."
+  },
+  "fallback.color": {
+    "en": "Color",
+    "fr": "Couleur"
+  },
+  "fallback.defaultCaption": {
+    "en": "This Key only has an en Translation: in fr and fr-CA, it falls back to the Default locale.",
+    "fr": "Cette Key n'a qu'une Translation en : en fr et fr-CA, elle retombe sur la Default locale.",
+    "fr-CA": "Cette Key n'a qu'une Translation en : en fr et fr-CA, elle retombe sur la Default locale."
+  },
+  "fallback.beta": {
+    "en": "Beta feature"
+  },
+  "onboarding.welcomeTitle": {
+    "en": "Jargon.onboarding.welcomeTitle comes from the Key onboarding.welcomeTitle",
+    "fr": "Jargon.onboarding.welcomeTitle vient de la Key onboarding.welcomeTitle",
+    "fr-CA": "Jargon.onboarding.welcomeTitle vient de la Key onboarding.welcomeTitle"
   }
 }

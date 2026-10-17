@@ -25,6 +25,8 @@ android {
 dependencies {
     implementation(project(":showcase:shared"))
     implementation(libs.android.activity.compose)
+    implementation(libs.android.lifecycle.viewmodel.compose)
+    implementation(libs.android.lifecycle.runtime.compose)
     implementation(platform(libs.android.compose.bom))
     implementation(libs.android.compose.foundation)
     implementation(libs.android.compose.material3)

@@ -33,6 +33,8 @@ public class JargonPlugin : Plugin<Project> {
                     api("io.github.sebastienrussell:jargon-runtime:$pluginVersion")
                 }
             }
+            // The IDE runs this task on Gradle sync, so the Accessors exist for autocompletion before any build.
+            project.tasks.named { it == "prepareKotlinIdeaImport" }.configureEach { dependsOn(generate) }
         }
     }
 

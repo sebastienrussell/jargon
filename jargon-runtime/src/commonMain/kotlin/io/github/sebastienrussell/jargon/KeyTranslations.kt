@@ -3,8 +3,9 @@ package io.github.sebastienrussell.jargon
 /**
  * The Translations of one Key, by Locale.
  *
- * Used by the generated code: application code goes through the generated Accessors instead.
+ * Used by the generated code: application code goes through the generated Accessors instead (see [JargonGeneratedApi]).
  */
+@JargonGeneratedApi
 public class KeyTranslations(
     private val resolver: LocaleResolver,
     private val translations: Map<LocaleTag, String>,

@@ -25,6 +25,10 @@ kotlin {
     iosSimulatorArm64()
 
     sourceSets {
+        // The runtime and its tests call the API reserved for the generated code.
+        all {
+            languageSettings.optIn("io.github.sebastienrussell.jargon.JargonGeneratedApi")
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }

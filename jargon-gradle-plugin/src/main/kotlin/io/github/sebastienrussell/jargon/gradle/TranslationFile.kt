@@ -36,8 +36,9 @@ internal class TranslationFile(val keys: List<KeyEntry>) {
 
             val problems = mutableListOf<Problem>()
             val keys = linkedMapOf<String, KeyEntry>()
+            val declaredKeys = mutableSetOf<String>()
             for ((key, value) in root.members) {
-                if (key in keys) {
+                if (!declaredKeys.add(key)) {
                     problems += Problem.error("Key '$key': declared twice; keep only one")
                     continue
                 }

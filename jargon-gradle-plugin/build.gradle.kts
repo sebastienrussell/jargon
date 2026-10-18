@@ -12,12 +12,20 @@ val fixturePluginClasspath = configurations.create("fixturePluginClasspath")
 
 dependencies {
     compileOnly(libs.kotlin.gradle.plugin)
+    // Reads Locale tags and Translations exactly like the runtime does at execution.
+    implementation("io.github.sebastienrussell:jargon-runtime:$version")
     fixturePluginClasspath.name(libs.kotlin.gradle.plugin)
 
     testImplementation(gradleTestKit())
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.assertk)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+kotlin {
+    compilerOptions {
+        optIn.add("io.github.sebastienrussell.jargon.JargonGeneratedApi")
+    }
 }
 
 gradlePlugin {

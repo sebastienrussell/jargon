@@ -23,7 +23,15 @@ public class JargonPlugin : Plugin<Project> {
             visibility.set(extension.visibility)
             strict.set(extension.strict)
             outputDirectory.set(project.layout.buildDirectory.dir("generated/jargon/commonMain/kotlin"))
+            warningsReport.set(project.layout.buildDirectory.file("jargon/jargon-warnings.txt"))
         }
+        val reportWarnings = project.tasks.register("reportJargonWarnings", ReportJargonWarningsTask::class.java) {
+            group = "jargon"
+            description = "Shows the warnings of the last Jargon generation."
+            warningsReport.set(generate.flatMap { it.warningsReport })
+            shownWarnings.set(project.layout.buildDirectory.file("jargon/jargon-warnings-shown.txt"))
+        }
+        generate.configure { finalizedBy(reportWarnings) }
 
         project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
             val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)

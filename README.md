@@ -169,12 +169,15 @@ Le build échoue dans les cas suivants :
 - Placeholders différents d'une Locale à l'autre ;
 - Key qui n'est pas en lowerCamelCase, ou dont un segment est un mot-clé Kotlin ;
 - nom à la fois Key et Group ;
-- tag de Locale invalide (`francais`, `fr_CA`), ou même Locale écrite deux fois ;
+- Key déclarée deux fois ;
+- tag de Locale invalide (`francais`, `fr_CA`), ou même Locale écrite deux fois dans une Key, y compris à la casse près (`fr-CA` et `fr-ca`) ;
 - accolade isolée, ou nom de Placeholder invalide ;
 - Translation file absent, JSON invalide, ou fichier qui ne suit pas la forme Key → Locale → Translation ;
 - `packageName` ou `defaultLocale` absent ou invalide, `objectName` invalide, `visibility` non prise en charge.
 
 Une Translation manquante pour une Supported locale autre que la Default locale produit un **avertissement** : le Fallback chain s'applique. Avec `strict = true`, elle devient une **erreur**, ce qui est utile en CI avant une release.
+
+Les avertissements restent visibles à chaque build : en entier quand ils changent, puis en une ligne qui renvoie au rapport `build/jargon/jargon-warnings.txt` tant que le Translation file ne change pas.
 
 La tâche est incrémentale : elle ne se relance que si le Translation file ou une option du DSL change. Elle est compatible avec le configuration cache.
 

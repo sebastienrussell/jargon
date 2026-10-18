@@ -10,6 +10,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -45,6 +46,10 @@ public abstract class GenerateJargonTask : DefaultTask() {
     @get:OutputDirectory
     public abstract val outputDirectory: DirectoryProperty
 
+    /** The warnings of this generation, one per line, shown on every build by [ReportJargonWarningsTask]. */
+    @get:OutputFile
+    public abstract val warningsReport: RegularFileProperty
+
     @TaskAction
     public fun generate() {
         val file = translationFile.get().asFile
@@ -79,10 +84,10 @@ public abstract class GenerateJargonTask : DefaultTask() {
             .resolve("${configuration.objectName}.kt").writeText(source)
     }
 
-    /** Logs every warning, then fails with every error at once. */
+    /** Records every warning for [ReportJargonWarningsTask], then fails with every error at once. */
     private fun report(file: File, problems: List<Problem>) {
         val (errors, warnings) = problems.partition { it.severity == Problem.Severity.ERROR }
-        warnings.forEach { logger.warn("Jargon warning in ${file.name}: ${it.message}") }
+        warningsReport.get().asFile.apply { parentFile.mkdirs() }.writeText(warnings.joinToString("\n") { it.message })
         if (errors.isNotEmpty()) {
             throw GradleException(
                 buildString {

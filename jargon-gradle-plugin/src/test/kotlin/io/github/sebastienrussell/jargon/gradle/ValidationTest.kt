@@ -231,6 +231,34 @@ class ValidationTest {
     }
 
     @Test
+    fun `warnings stay visible as a summary while the Translation file is unchanged`() {
+        fixture.translations(
+            """
+            { "save": { "en": "Save", "fr": "Enregistrer" }, "cancel": { "en": "Cancel" }, "retry": { "en": "Retry" } }
+            """.trimIndent(),
+        )
+        fixture.build("generateJargon")
+
+        val unchanged = fixture.build("generateJargon")
+
+        assertThat(unchanged.task(":generateJargon")?.outcome).isEqualTo(TaskOutcome.UP_TO_DATE)
+        assertThat(unchanged.output).doesNotContain("Key 'cancel', Locale 'fr'")
+        assertThat(unchanged.output).contains("2 warning(s)")
+        assertThat(unchanged.output).contains("jargon-warnings.txt")
+    }
+
+    @Test
+    fun `warnings are listed in full again once the Translation file changes`() {
+        fixture.translations("""{ "save": { "en": "Save", "fr": "Enregistrer" }, "cancel": { "en": "Cancel" } }""")
+        fixture.build("generateJargon")
+        fixture.translations("""{ "save": { "en": "Save", "fr": "Enregistrer" }, "retry": { "en": "Retry" } }""")
+
+        val changed = fixture.build("generateJargon")
+
+        assertThat(changed.output).contains("Key 'retry', Locale 'fr': missing Translation")
+    }
+
+    @Test
     fun `a missing Translation for another Supported locale is an error in strict mode`() {
         fixture.translations(
             """

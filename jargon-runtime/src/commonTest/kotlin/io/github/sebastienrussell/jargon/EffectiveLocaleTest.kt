@@ -16,13 +16,13 @@ class EffectiveLocaleTest {
     private val farewell = KeyTranslations(resolver, mapOf(en to "Goodbye"))
 
     private fun systemPrefers(vararg tags: String) {
-        SystemLocales.preferredTags = { tags.toList() }
+        SystemLocales.tagSource = { tags.toList() }
     }
 
     @AfterTest
     fun reset() {
         JargonLocale.forced = null
-        SystemLocales.preferredTags = SystemLocales.platformPreferredTags
+        SystemLocales.restorePlatformTagSource()
     }
 
     @Test

@@ -55,56 +55,27 @@ public abstract class GenerateJargonTask : DefaultTask() {
             )
         }
 
-        val packageName = packageName.orNull
-        val defaultLocale = defaultLocale.orNull
-        val canonicalDefaultLocale = defaultLocale?.let(LocaleTags::normalize)
-        val reading = TranslationFile.read(file.readText())
-        report(
-            file,
-            validateConfiguration(packageName, defaultLocale, objectName.get(), visibility.get()) + reading.problems +
-                TranslationFileValidator(canonicalDefaultLocale, strict.get()).validate(reading.file),
-        )
-
-        val source = AccessorGenerator(
-            packageName = packageName!!,
+        val checked = Configuration.check(
+            packageName = packageName.orNull,
+            defaultLocale = defaultLocale.orNull,
             objectName = objectName.get(),
             visibility = visibility.get(),
-            defaultLocale = canonicalDefaultLocale!!,
-        ).generate(reading.file.withCanonicalLocales())
+            strict = strict.get(),
+        )
+        val parsed = TranslationFile.parse(file.readText())
+        report(
+            file,
+            checked.problems + parsed.problems +
+                TranslationFileValidator(checked.defaultLocale, strict.get()).validate(parsed.file),
+        )
+
+        val configuration = checked.configuration!!
+        val source = AccessorGenerator(configuration).generate(parsed.file.withCanonicalLocales())
 
         val directory = outputDirectory.get().asFile
         directory.deleteRecursively()
-        directory.resolve(packageName.replace('.', '/')).apply { mkdirs() }
-            .resolve("${objectName.get()}.kt").writeText(source)
-    }
-
-    private fun validateConfiguration(
-        packageName: String?,
-        defaultLocale: String?,
-        objectName: String,
-        visibility: String,
-    ): List<Problem> = buildList {
-        when {
-            packageName == null -> add(
-                error("'packageName' is not set; add the package of the generated code: jargon { packageName = \"com.example.app\" }"),
-            )
-            !PACKAGE_PATTERN.matches(packageName) || packageName.split('.').any { it in Identifiers.KOTLIN_KEYWORDS } ->
-                add(error("packageName '$packageName' is not a valid Kotlin package name"))
-        }
-        when {
-            defaultLocale == null -> add(
-                error("'defaultLocale' is not set; add the Default locale as a BCP 47 tag: jargon { defaultLocale = \"en\" }"),
-            )
-            LocaleTags.normalize(defaultLocale) == null ->
-                add(error("defaultLocale '$defaultLocale' is not a valid Locale tag; ${LocaleTags.EXPECTED}"))
-        }
-        // PascalCase, so that the object can never collide with a Key, which is in lowerCamelCase.
-        if (!OBJECT_NAME_PATTERN.matches(objectName)) {
-            add(error("objectName '$objectName' is not a valid object name; expected PascalCase, like \"Jargon\" or \"Strings\""))
-        }
-        if (visibility !in VISIBILITIES) {
-            add(error("visibility '$visibility' is not supported; expected 'public' or 'internal'"))
-        }
+        directory.resolve(configuration.packageName.replace('.', '/')).apply { mkdirs() }
+            .resolve("${configuration.objectName}.kt").writeText(source)
     }
 
     /** Logs every warning, then fails with every error at once. */
@@ -119,13 +90,5 @@ public abstract class GenerateJargonTask : DefaultTask() {
                 },
             )
         }
-    }
-
-    private fun error(message: String) = Problem(Problem.Severity.ERROR, message)
-
-    private companion object {
-        val OBJECT_NAME_PATTERN = Regex("[A-Z][a-zA-Z0-9]*")
-        val VISIBILITIES = setOf("public", "internal")
-        val PACKAGE_PATTERN = Regex("[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z_][a-zA-Z0-9_]*)*")
     }
 }

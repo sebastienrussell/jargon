@@ -4,14 +4,20 @@ import kotlin.concurrent.Volatile
 
 /** The ordered Locale preferences of the system, as raw tags. */
 internal object SystemLocales {
-    val platformPreferredTags: () -> List<String> = ::platformPreferredLocaleTags
-
-    /** Replaced in tests. Read on every access, so that changes of the system Locale preferences apply immediately. */
+    /** Where the raw preference tags come from: the platform, unless a test injects its own. */
     @Volatile
-    var preferredTags: () -> List<String> = platformPreferredTags
+    var tagSource: () -> List<String> = ::platformPreferredLocaleTags
 
-    /** The system preferences that can be read as a Locale, in order. */
-    fun preferred(): List<LocaleTag> = preferredTags().mapNotNull(::readSystemTag)
+    /** Restores the platform as [tagSource], after a test injected its own. */
+    fun restorePlatformTagSource() {
+        tagSource = ::platformPreferredLocaleTags
+    }
+
+    /**
+     * The system preferences that can be read as a Locale, in order.
+     * Read on every call, so that changes of the system Locale preferences apply immediately.
+     */
+    fun preferred(): List<LocaleTag> = tagSource().mapNotNull(::readSystemTag)
 
     private val subtagSeparator = Regex("[-_]")
     private val language = Regex("[a-zA-Z]{2,3}")

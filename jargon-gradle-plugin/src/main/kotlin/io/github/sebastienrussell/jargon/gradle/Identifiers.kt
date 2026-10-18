@@ -4,6 +4,9 @@ package io.github.sebastienrussell.jargon.gradle
 internal object Identifiers {
     val PATTERN = Regex("[a-z][a-zA-Z0-9]*")
 
+    /** A Key: identifiers separated by `.`, each one a Group but the last. */
+    val KEY_PATTERN = Regex("${PATTERN.pattern}(\\.${PATTERN.pattern})*")
+
     /** Kotlin hard keywords, which cannot be used as identifiers without backticks. */
     val KOTLIN_KEYWORDS = setOf(
         "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is",

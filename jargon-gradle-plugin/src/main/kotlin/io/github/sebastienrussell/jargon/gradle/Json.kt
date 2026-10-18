@@ -2,7 +2,8 @@ package io.github.sebastienrussell.jargon.gradle
 
 /** A minimal JSON reader, so that the plugin adds no library to the consumer's build classpath. */
 internal sealed interface Json {
-    class Object(val members: Map<String, Json>) : Json
+    /** Members in file order, repeated names included: JSON allows them, and the caller decides. */
+    class Object(val members: List<Pair<String, Json>>) : Json
     class Array(val elements: List<Json>) : Json
     class Text(val value: String) : Json
     class Number(val literal: String) : Json
@@ -41,7 +42,7 @@ internal sealed interface Json {
 
         private fun readObject(): Object {
             index++ // {
-            val members = LinkedHashMap<String, Json>()
+            val members = mutableListOf<Pair<String, Json>>()
             skipWhitespace()
             if (peek() == '}') {
                 index++
@@ -51,11 +52,10 @@ internal sealed interface Json {
                 skipWhitespace()
                 if (peek() != '"') fail("expected a member name in double quotes")
                 val name = readString()
-                if (name in members) fail("duplicate member \"$name\"")
                 skipWhitespace()
                 expect(':')
                 skipWhitespace()
-                members[name] = readValue()
+                members += name to readValue()
                 skipWhitespace()
                 when (peek()) {
                     ',' -> index++

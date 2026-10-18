@@ -35,26 +35,35 @@ internal class TranslationFile(val keys: List<KeyEntry>) {
             }
 
             val problems = mutableListOf<Problem>()
-            val keys = root.members.mapNotNull { (key, value) ->
+            val keys = linkedMapOf<String, KeyEntry>()
+            for ((key, value) in root.members) {
+                if (key in keys) {
+                    problems += Problem.error("Key '$key': declared twice; keep only one")
+                    continue
+                }
                 if (value !is Json.Object) {
                     problems += Problem.error(
                         "Key '$key': expected an object mapping each Locale to its Translation, found ${value.describe()}",
                     )
-                    return@mapNotNull null
+                    continue
                 }
-                val translations = value.members.mapNotNull { (locale, translation) ->
-                    if (translation is Json.Text) {
-                        locale to translation.value
-                    } else {
-                        problems += Problem.error(
-                            "Key '$key', Locale '$locale': expected the Translation as a string, found ${translation.describe()}",
-                        )
-                        null
-                    }
-                }
-                KeyEntry(key, translations.toMap())
+                keys[key] = KeyEntry(key, readTranslations(key, value, problems))
             }
-            return Parsed(TranslationFile(keys), problems)
+            return Parsed(TranslationFile(keys.values.toList()), problems)
+        }
+
+        private fun readTranslations(key: String, value: Json.Object, problems: MutableList<Problem>): Map<String, String> {
+            val translations = linkedMapOf<String, String>()
+            for ((locale, translation) in value.members) {
+                when {
+                    locale in translations -> problems += Problem.error("Key '$key', Locale '$locale': declared twice; keep only one")
+                    translation is Json.Text -> translations[locale] = translation.value
+                    else -> problems += Problem.error(
+                        "Key '$key', Locale '$locale': expected the Translation as a string, found ${translation.describe()}",
+                    )
+                }
+            }
+            return translations
         }
 
         /** A Translation file that cannot be read, described by [message]. */

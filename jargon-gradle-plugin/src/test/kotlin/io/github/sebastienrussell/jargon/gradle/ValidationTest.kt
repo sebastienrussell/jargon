@@ -82,6 +82,27 @@ class ValidationTest {
     }
 
     @Test
+    fun `a Key or a Locale declared twice fails the build without hiding other errors`() {
+        fixture.translations(
+            """
+            {
+              "save": { "en": "Save" },
+              "cancel": { "en": "Cancel", "fr": "Annuler", "fr": "Abandonner" },
+              "save": { "en": "Save now" },
+              "welcome_text": { "en": "Welcome" }
+            }
+            """.trimIndent(),
+        )
+
+        val output = fixture.buildAndFail("generateJargon").output
+
+        assertThat(output).contains("Key 'save': declared twice")
+        assertThat(output).contains("Key 'cancel', Locale 'fr': declared twice")
+        assertThat(output).contains("Key 'welcome_text'")
+        assertThat(output).doesNotContain("not valid JSON")
+    }
+
+    @Test
     fun `a Key without Default locale Translation fails the build`() {
         fixture.translations(
             """

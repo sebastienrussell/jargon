@@ -48,13 +48,6 @@ public abstract class GenerateJargonTask : DefaultTask() {
     @TaskAction
     public fun generate() {
         val file = translationFile.get().asFile
-        if (!file.isFile) {
-            throw GradleException(
-                "Jargon: Translation file not found at ${file.path}. Create it, or point to it with " +
-                    "jargon { translationFile = file(\"path/to/translations.json\") }",
-            )
-        }
-
         val checked = Configuration.check(
             packageName = packageName.orNull,
             defaultLocale = defaultLocale.orNull,
@@ -62,12 +55,20 @@ public abstract class GenerateJargonTask : DefaultTask() {
             visibility = visibility.get(),
             strict = strict.get(),
         )
-        val parsed = TranslationFile.parse(file.readText())
-        report(
-            file,
-            checked.problems + parsed.problems +
-                TranslationFileValidator(checked.defaultLocale, strict.get()).validate(parsed.file),
-        )
+        val parsed = if (file.isFile) {
+            TranslationFile.parse(file.readText())
+        } else {
+            TranslationFile.missing(
+                "Translation file not found at ${file.path}; create it, or point to it with " +
+                    "jargon { translationFile = file(\"path/to/translations.json\") }",
+            )
+        }
+        val keyProblems = if (parsed.readable) {
+            TranslationFileValidator(checked.defaultLocale, strict.get()).validate(parsed.file)
+        } else {
+            emptyList()
+        }
+        report(file, checked.problems + parsed.problems + keyProblems)
 
         val configuration = checked.configuration!!
         val source = AccessorGenerator(configuration).generate(parsed.file.withCanonicalLocales())

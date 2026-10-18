@@ -5,8 +5,11 @@ internal class TranslationFile(val keys: List<KeyEntry>) {
 
     class KeyEntry(val key: String, val translations: Map<String, String>)
 
-    /** The Keys that have the expected shape, and the problems found in the others. */
-    class Parsed(val file: TranslationFile, val problems: List<Problem>)
+    /**
+     * The Keys that have the expected shape, and the problems found in the others. A file that is missing or
+     * not JSON at all is not [readable], so its Keys cannot be checked.
+     */
+    class Parsed(val file: TranslationFile, val problems: List<Problem>, val readable: Boolean = true)
 
     /** Every valid Locale that appears in the file, in canonical form and sorted. */
     val supportedLocales: Set<String> by lazy {
@@ -54,7 +57,11 @@ internal class TranslationFile(val keys: List<KeyEntry>) {
             return Parsed(TranslationFile(keys), problems)
         }
 
-        private fun failure(message: String) = Parsed(TranslationFile(emptyList()), listOf(Problem.error(message)))
+        /** A Translation file that cannot be read, described by [message]. */
+        fun missing(message: String): Parsed = failure(message)
+
+        private fun failure(message: String) =
+            Parsed(TranslationFile(emptyList()), listOf(Problem.error(message)), readable = false)
 
         private fun Json.describe(): String = when (this) {
             is Json.Object -> "an object"

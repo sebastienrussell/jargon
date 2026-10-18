@@ -104,6 +104,29 @@ class ValidationTest {
     }
 
     @Test
+    fun `a missing Translation file is reported with the configuration errors`() {
+        fixture.jargonBlock = """defaultLocale = "en""""
+
+        val output = fixture.buildAndFail("generateJargon").output
+
+        assertThat(output).contains("Translation file not found")
+        assertThat(output).contains("""packageName = "com.example.app"""")
+        assertThat(output).contains("Jargon found 2 error(s)")
+    }
+
+    @Test
+    fun `a Translation file that is not JSON is reported with the configuration errors`() {
+        fixture.translations("""{ "save": """)
+        fixture.jargonBlock = """packageName = "com.example""""
+
+        val output = fixture.buildAndFail("generateJargon").output
+
+        assertThat(output).contains("not valid JSON")
+        assertThat(output).contains("""defaultLocale = "en"""")
+        assertThat(output).contains("Jargon found 2 error(s)")
+    }
+
+    @Test
     fun `a Translation file that is not JSON fails the build`() {
         fixture.translations("""{ "save": { "en": "Save" }""")
 

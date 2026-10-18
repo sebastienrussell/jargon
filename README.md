@@ -217,6 +217,12 @@ Jargon.greeting(name = "Seb", locale = LocaleTag.parse("fr"))
 
 `LocaleTag.parse` lève une `IllegalArgumentException` sur un tag invalide, et `LocaleTag.parseOrNull` retourne `null`.
 
+### API publique
+
+L'app n'utilise que les Accessors générés, `LocaleTag` et `JargonLocale`. Les autres types publics du runtime sont réservés au code généré : ils portent l'annotation `@JargonGeneratedApi`, et les appeler directement ne compile pas.
+
+En v1, l'app ne peut pas lire l'Effective locale, par exemple pour formater dates et nombres dans la même Locale que ses textes. Le formatage selon la Locale est hors périmètre, et cette lecture pourra être ajoutée sans rien casser.
+
 ## Showcase
 
 Le [Showcase](showcase/) est une app Android (Jetpack Compose) qui démontre chaque comportement : Accessor simple, Placeholder relié à un champ texte, sélecteur de Locale (Système, `en`, `fr`, `fr-CA`), Fallback chain et Accessor groupé. Son Translation file vit dans le module KMP partagé [`showcase/shared`](showcase/shared/src/commonMain/translations.json), qui applique le plugin via un build inclus, exactement comme un projet externe.

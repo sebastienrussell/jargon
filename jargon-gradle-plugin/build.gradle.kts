@@ -56,8 +56,15 @@ tasks.processResources {
     }
 }
 
+// The plugin is also published there, with its marker, for the fixture that applies it like an external project.
+val pluginRepository = layout.buildDirectory.dir("fixture-repository")
+
 tasks.test {
     useJUnitPlatform()
+    dependsOn("publishAllPublicationsToFixtureRepository")
+    systemProperty("jargon.pluginRepository", pluginRepository.get().asFile.absolutePath)
+    systemProperty("jargon.version", version.toString())
+    systemProperty("jargon.kotlinVersion", libs.versions.kotlin.get())
     dependsOn(runtimeBuild.task(":publishKotlinMultiplatformPublicationToFixtureRepository"))
     dependsOn(runtimeBuild.task(":publishJvmPublicationToFixtureRepository"))
     systemProperty("jargon.runtimeRepository", runtimeRepository.absolutePath)
@@ -66,6 +73,12 @@ tasks.test {
 }
 
 publishing {
+    repositories {
+        maven {
+            name = "fixture"
+            url = uri(pluginRepository)
+        }
+    }
     // Coordinates and POM are ready for a public release; v1 publishes to mavenLocal only.
     publications.withType<MavenPublication>().configureEach {
         pom {

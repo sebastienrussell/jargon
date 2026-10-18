@@ -19,6 +19,12 @@ class FixtureProject(private val directory: File) {
 
     var translationFilePath: String = "src/commonMain/translations.json"
 
+    /**
+     * Whether to apply the plugin like an external project does: by its id and version, resolved from a
+     * Maven repository where it is published with its marker, instead of the classpath of the plugin under test.
+     */
+    var usePublishedPlugin: Boolean = false
+
     fun translations(json: String) {
         file(translationFilePath).writeText(json)
     }
@@ -55,15 +61,31 @@ class FixtureProject(private val directory: File) {
         writeBuildFiles()
         return GradleRunner.create()
             .withProjectDir(directory)
-            .withPluginClasspath()
+            .apply { if (!usePublishedPlugin) withPluginClasspath() }
             .withArguments(*tasks, "--stacktrace", "--configuration-cache")
             .forwardOutput()
     }
 
     private fun writeBuildFiles() {
-        val runtimeRepository = System.getProperty("jargon.runtimeRepository").replace(File.separatorChar, '/')
+        val runtimeRepository = repository("jargon.runtimeRepository")
+        val pluginRepository = repository("jargon.pluginRepository")
+        val pluginManagement = if (usePublishedPlugin) {
+            """
+            pluginManagement {
+                repositories {
+                    maven { url = uri("$pluginRepository") }
+                    maven { url = uri("$runtimeRepository") }
+                    gradlePluginPortal()
+                    mavenCentral()
+                }
+            }
+            """
+        } else {
+            ""
+        }
         file("settings.gradle.kts").writeText(
             """
+            $pluginManagement
             dependencyResolutionManagement {
                 repositories {
                     maven { url = uri("$runtimeRepository") }
@@ -94,11 +116,16 @@ class FixtureProject(private val directory: File) {
             file("consumer/src/jvmMain/kotlin/Consumer.kt").writeText(source)
         }
         file("gradle.properties").writeText("org.gradle.jvmargs=-Xmx1g -Dfile.encoding=UTF-8\n")
+        val versions = if (usePublishedPlugin) {
+            System.getProperty("jargon.kotlinVersion") to System.getProperty("jargon.version")
+        } else {
+            null
+        }
         file("build.gradle.kts").writeText(
             """
             plugins {
-                kotlin("multiplatform")
-                id("io.github.sebastienrussell.jargon")
+                kotlin("multiplatform") ${versions?.let { "version \"${it.first}\"" } ?: ""}
+                id("io.github.sebastienrussell.jargon") ${versions?.let { "version \"${it.second}\"" } ?: ""}
             }
 
             kotlin {
@@ -116,4 +143,6 @@ class FixtureProject(private val directory: File) {
             """.trimIndent(),
         )
     }
+
+    private fun repository(property: String) = System.getProperty(property).replace(File.separatorChar, '/')
 }

@@ -1,6 +1,9 @@
 package io.github.sebastienrussell.jargon.gradle
 
-/** A minimal JSON reader, so that the plugin adds no library to the consumer's build classpath. */
+/**
+ * A minimal JSON reader that keeps repeated member names, which JSON allows, so that a Key or a Locale
+ * declared twice is reported by name instead of being silently overwritten.
+ */
 internal sealed interface Json {
     /** Members in file order, repeated names included: JSON allows them, and the caller decides. */
     class Object(val members: List<Pair<String, Json>>) : Json

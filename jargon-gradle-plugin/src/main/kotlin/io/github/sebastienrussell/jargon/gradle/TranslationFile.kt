@@ -55,9 +55,10 @@ internal class TranslationFile(val keys: List<KeyEntry>) {
 
         private fun readTranslations(key: String, value: Json.Object, problems: MutableList<Problem>): Map<String, String> {
             val translations = linkedMapOf<String, String>()
+            val declaredLocales = mutableSetOf<String>()
             for ((locale, translation) in value.members) {
                 when {
-                    locale in translations -> problems += Problem.error("Key '$key', Locale '$locale': declared twice; keep only one")
+                    !declaredLocales.add(locale) -> problems += Problem.error("Key '$key', Locale '$locale': declared twice; keep only one")
                     translation is Json.Text -> translations[locale] = translation.value
                     else -> problems += Problem.error(
                         "Key '$key', Locale '$locale': expected the Translation as a string, found ${translation.describe()}",

@@ -103,6 +103,16 @@ class ValidationTest {
     }
 
     @Test
+    fun `a Locale declared twice is reported even when its first Translation is misshapen`() {
+        fixture.translations("""{ "save": { "en": "Save", "fr": 1, "fr": "Enregistrer" } }""")
+
+        val output = fixture.buildAndFail("generateJargon").output
+
+        assertThat(output).contains("Key 'save', Locale 'fr': expected the Translation as a string")
+        assertThat(output).contains("Key 'save', Locale 'fr': declared twice")
+    }
+
+    @Test
     fun `a Key without Default locale Translation fails the build`() {
         fixture.translations(
             """

@@ -52,6 +52,18 @@ _Avoid_: resolution order, cascade
 Segment nommé d'une Translation, écrit `{name}`, remplacé par une valeur fournie à l'exécution.
 _Avoid_: argument, variable, token
 
+**Plural Key**:
+Une Key dont le texte dépend d'un nombre ; chacune de ses Translations est un ensemble de Plural forms.
+_Avoid_: plural string, quantity string, countable key
+
+**Plural form**:
+Un des textes d'une Translation de Plural Key, choisi selon le nombre et les règles de pluriel de la Locale de cette Translation (`one`, `other`).
+_Avoid_: variant, quantity, plural case
+
+**Exact form**:
+Une Plural form réservée à un nombre précis (`=0`), prioritaire sur les autres.
+_Avoid_: zero form, special case, override
+
 **Showcase**:
 L'application Android qui démontre l'usage de la librairie.
 _Avoid_: sample, demo app, example

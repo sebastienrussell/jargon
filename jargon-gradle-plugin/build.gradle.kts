@@ -89,8 +89,14 @@ publishing {
             name = "fixture"
             url = uri(pluginRepository)
         }
+        // Credentials come from the Gradle properties gitHubPackagesUsername and gitHubPackagesPassword.
+        maven {
+            name = "gitHubPackages"
+            url = uri("https://maven.pkg.github.com/sebastienrussell/jargon")
+            credentials(PasswordCredentials::class)
+        }
     }
-    // Coordinates and POM are ready for a public release; v1 publishes to mavenLocal only.
+    // Released on GitHub Packages by the release workflow; coordinates and POM are ready for Maven Central.
     publications.withType<MavenPublication>().configureEach {
         pom {
             name = "Jargon Gradle plugin"

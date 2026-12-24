@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and test (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic # The default one is proprietary, under its own terms of use.
+      - run: ./gradlew build check --continue
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-linux
+          path: '**/build/reports/'
+
+  ios:
+    name: iOS targets (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic # The default one is proprietary, under its own terms of use.
+      - name: Test the runtime on the simulator and compile every iOS target
+        run: >
+          ./gradlew --continue
+          :jargon-runtime:iosSimulatorArm64Test
+          :jargon-runtime:compileKotlinIosArm64
+          :showcase:shared:compileKotlinIosArm64
+          :showcase:shared:compileKotlinIosSimulatorArm64
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-ios
+          path: '**/build/reports/'

@@ -20,30 +20,46 @@ Le vocabulaire (Key, Translation, Locale, Fallback chain…) est défini dans [`
 
 ## Installation
 
-En v1, Jargon est publié uniquement sur `mavenLocal`. Depuis un clone de ce dépôt :
+Jargon est publié sur GitHub Packages, qui demande un jeton GitHub même pour télécharger un paquet public.
 
-```shell
-./gradlew :jargon-runtime:publishToMavenLocal :jargon-gradle-plugin:publishToMavenLocal
-```
+1. Créez un [jeton d'accès personnel **classic**](https://github.com/settings/tokens) avec la seule permission `read:packages`.
+2. Ajoutez-le à `~/.gradle/gradle.properties`, donc hors du projet, pour ne jamais le commiter :
 
-Ajoutez `mavenLocal()` aux dépôts du projet consommateur, dans `settings.gradle.kts` :
+   ```properties
+   jargonUsername=votre-identifiant-github
+   jargonPassword=votre-jeton
+   ```
 
-```kotlin
-pluginManagement {
-    repositories {
-        mavenLocal()
-        gradlePluginPortal()
-        mavenCentral()
-    }
-}
+3. Déclarez le dépôt dans le `settings.gradle.kts` du projet consommateur, pour le plugin et pour le runtime :
 
-dependencyResolutionManagement {
-    repositories {
-        mavenLocal()
-        mavenCentral()
-    }
-}
-```
+   ```kotlin
+   pluginManagement {
+       repositories {
+           google()
+           mavenCentral()
+           gradlePluginPortal()
+           maven("https://maven.pkg.github.com/sebastienrussell/jargon") {
+               name = "jargon"
+               credentials(PasswordCredentials::class)
+               content { includeGroupAndSubgroups("io.github.sebastienrussell") }
+           }
+       }
+   }
+
+   dependencyResolutionManagement {
+       repositories {
+           google()
+           mavenCentral()
+           maven("https://maven.pkg.github.com/sebastienrussell/jargon") {
+               name = "jargon"
+               credentials(PasswordCredentials::class)
+               content { includeGroupAndSubgroups("io.github.sebastienrussell") }
+           }
+       }
+   }
+   ```
+
+En CI, passez le jeton par les variables d'environnement `ORG_GRADLE_PROJECT_jargonUsername` et `ORG_GRADLE_PROJECT_jargonPassword`.
 
 Appliquez ensuite le plugin à votre module Kotlin Multiplatform :
 
@@ -239,6 +255,26 @@ Le [Showcase](showcase/) est une app Android (Jetpack Compose) qui démontre cha
 - `./gradlew check` lance les tests du runtime et du plugin.
 
 Les tests du runtime s'exécutent sur la cible `jvm`, et ceux du plugin compilent des projets fixtures `jvm` avec Gradle TestKit. Sous Windows, les cibles iOS ne sont ni liées ni testées : leur vérification se fait sur macOS.
+
+### Essayer une version non publiée
+
+Publiez-la sur `mavenLocal`, puis remplacez le dépôt GitHub Packages par `mavenLocal()` dans le projet consommateur :
+
+```shell
+./gradlew :jargon-runtime:publishToMavenLocal :jargon-gradle-plugin:publishToMavenLocal
+```
+
+### Publier une version
+
+1. Mettez à jour `jargon` dans `gradle/libs.versions.toml` et la version citée dans ce README, puis mergez sur `main`.
+2. Poussez le tag correspondant depuis `main` :
+
+   ```shell
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
+Le workflow `Release` vérifie que le tag correspond à la version, lance les tests, puis publie sur GitHub Packages. Une version publiée ne peut pas être remplacée : une correction demande un nouveau numéro.
 
 ## Licence
 

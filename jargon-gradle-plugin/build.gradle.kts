@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     `kotlin-dsl`
     `maven-publish`
@@ -22,9 +24,18 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+// Java 17 is the oldest version that runs Gradle 9: without a target, the plugin would require the JDK that built it.
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
 kotlin {
     compilerOptions {
         optIn.add("io.github.sebastienrussell.jargon.JargonGeneratedApi")
+        jvmTarget = JvmTarget.JVM_17
+        // Hides the JDK APIs added after Java 17, which the bytecode target alone would let through.
+        freeCompilerArgs.add("-Xjdk-release=17")
     }
 }
 

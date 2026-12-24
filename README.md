@@ -63,6 +63,8 @@ Le plugin ajoute lui-même la dépendance `io.github.sebastienrussell:jargon-run
 
 Le runtime cible Android (`minSdk` 21), `iosArm64`, `iosSimulatorArm64` et `jvm`.
 
+Le plugin demande un JDK 17 ou plus récent, et il est testé avec Gradle 9.
+
 ## Le Translation file
 
 Par défaut, le Translation file est `src/commonMain/translations.json`. C'est un objet JSON qui associe chaque **Key** à ses **Translations** par **Locale**.
